@@ -12,17 +12,33 @@ permissions:
 
 jobs:
   linux:
+    # The oldest Ubuntu available, so that the program also runs on older systems.
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
 
       - name: Install build tools
-        run: sudo apt-get update && sudo apt-get install -y jq xvfb file
+        run: |
+          rustup update stable && rustup default stable
+          sudo apt-get update
+          sudo apt-get install -y file xvfb libgl1-mesa-dri libegl1 libxkbcommon-x11-0
+
+      - name: Test
+        run: cargo test --workspace --locked
 
       - name: Build AppImage
+        run: cargo xtask dist
+
+      - name: Smoke test
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bash packaging/appimage/build.sh
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        run: |
+          app=$(ls dist/*.AppImage)
+          "$app" --version
+          # The window has to stay open until it is stopped after 10 seconds (exit code 124).
+          code=0
+          timeout 10 xvfb-run -a "$app" tests/data/test_anim.gif || code=$?
+          test "$code" = 124
 
       - uses: actions/upload-artifact@v4
         with:
@@ -34,20 +50,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
+      - name: Install Rust
+        run: rustup toolchain install stable-x86_64-pc-windows-msvc --profile minimal && rustup default stable-x86_64-pc-windows-msvc
+
+      - name: Test
+        run: cargo test --workspace --locked
 
       - name: Build .exe
-        shell: pwsh
-        run: ./packaging/windows/build.ps1
+        run: cargo xtask dist
 
       - name: Smoke test
         shell: pwsh
         run: |
-          python -m pip install --quiet .
-          python -m l99screen --help | Out-Null
-          python -c "import tkinterdnd2, l99screen.gui; r = tkinterdnd2.TkinterDnD.Tk(); l99screen.gui.App(r); r.update(); r.destroy(); print('GUI + drag-and-drop OK')"
           $exe = Get-Item dist/*.exe
           if ($exe.Length -lt 5MB) { throw "exe looks too small: $($exe.Length)" }
           "built $($exe.Name) ($([math]::Round($exe.Length / 1MB, 1)) MB)"
@@ -85,5 +99,5 @@ jobs:
 
           See [CHANGELOG.md](CHANGELOG.md) for all versions.
           EOF
-          gh release create "$GITHUB_REF_NAME" dist/*.AppImage dist/*.exe 70-aula-l99-screen.rules \
+          gh release create "$GITHUB_REF_NAME" dist/*.AppImage dist/*.exe packaging/linux/70-aula-l99-screen.rules \
             --title "L99 Screen $ver" --notes-file notes.md

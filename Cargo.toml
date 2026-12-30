@@ -1,0 +1,71 @@
+[workspace]
+members = ["xtask"]
+
+[package]
+name = "l99screen"
+version = "2.0.0"
+edition = "2024"
+rust-version = "1.95"
+description = "Set the picture or GIF on the AULA L99 keyboard screen (Linux/Windows)"
+license = "MIT"
+repository = "https://github.com/SugarButterBuns/l99screen"
+default-run = "l99screen"
+
+[dependencies]
+anyhow = "1.0.105"
+clap = { version = "4.6.10", features = ["derive"] }
+eframe = { version = "0.38.1", default-features = false, features = [
+    "accesskit",
+    "clipboard",
+    "default_fonts",
+    "glow",
+    "system_fonts",
+    "wayland",
+    "x11",
+] }
+# Finds the desktop's own interface font. eframe already uses it for missing characters.
+fontique = "0.13"
+gif = "0.14.2"
+image = { version = "0.25.10", default-features = false, features = [
+    "bmp",
+    "gif",
+    "ico",
+    "jpeg",
+    "png",
+    "pnm",
+    "tga",
+    "tiff",
+    "webp",
+] }
+png = "0.18.1"
+rfd = "0.18"
+# Without its default libudev feature it reads /sys instead, so there is no C library to ship.
+serialport = { version = "4.10.1", default-features = false }
+thiserror = "2.0.27"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# Same version as eframe's. Only used to prefer X11, see gui::native_options.
+winit = { version = "0.30", default-features = false }
+
+[build-dependencies]
+embed-resource = "3.0.12"
+
+[dev-dependencies]
+egui_kittest = { version = "0.38.1", features = ["eframe"] }
+proptest = "1.12"
+tempfile = "3.27"
+
+[profile.dev]
+opt-level = 1 # image work is painfully slow without it; overflow checks stay on
+
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1
+# panic stays "unwind": a damaged image that panics a decoder must not close the window.
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+unwrap_used = "warn"

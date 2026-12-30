@@ -2,6 +2,22 @@
 
 All notable changes to L99 Screen. Each version below is a GitHub release with an AppImage.
 
+## [2.0.0] - Unreleased
+
+### Changed
+- The whole app is now written in Rust instead of Python. It looks and works the same, but it's one
+  small program with nothing bundled, so it starts almost at once.
+- Still pictures come out exactly as before, byte for byte. Animations keep the same frames and
+  timing, and their colours are as close to the original or closer.
+- A picture or GIF that can't be read says why, and never closes the window.
+- When "Animation" is chosen for a still picture, the window now says that it goes to the picture slot.
+- The window can be used with the keyboard alone and with screen readers.
+- To build from source you now need Rust. See the README.
+
+### Removed
+- Rarely used picture formats that only Pillow could read, such as AVIF and JPEG 2000. JPG, PNG, APNG,
+  GIF, WebP, BMP, TIFF, TGA, ICO and PNM still work.
+
 ## [1.0-3] - 2026-11-15
 
 ### Added

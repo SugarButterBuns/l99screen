@@ -27,17 +27,25 @@ It won't ask again. You can also do it up front with `l99screen setup`, or by ha
 
 Download `L99_Screen-*-windows.exe` from Releases and run it. It's a single file with nothing
 to install, and it doesn't need AULA's software. The exe isn't code-signed, so SmartScreen may warn
-the first time: click **More info → Run anyway**. To build it yourself:
-`powershell -ExecutionPolicy Bypass -File packaging\windows\build.ps1`.
+the first time: click **More info → Run anyway**.
 
-## Install from source (Linux)
+## Build from source
+
+L99 Screen is written in Rust. Install Rust from [rustup.rs](https://rustup.rs) (1.95 or newer), then
+run this in the project folder:
 
 ```bash
-pip install --user ".[dnd]"
+cargo install --locked --path .
 ```
 
-The GUI needs Tk: `sudo apt install python3-tk` (Debian/Ubuntu), `sudo dnf install python3-tkinter`
-(Fedora) or `sudo pacman -S tk` (Arch). `.[dnd]` adds drag-and-drop; leave it out and the GUI uses a file picker only.
+This gives you two programs: `l99screen` (command line) and `l99screen-gui` (window). On Linux you also
+need a C compiler for linking (`build-essential`, `gcc` or `base-devel`); no other packages are needed
+to build. The window uses the graphics and keyboard libraries every desktop has (OpenGL, X11 or
+Wayland, xkbcommon).
+
+To build the same file that's in Releases, run `cargo xtask dist`. It puts the Windows exe or the Linux
+AppImage in `dist/`. On Windows it needs the `stable-x86_64-pc-windows-msvc` toolchain and Microsoft's
+C++ Build Tools; on Linux it downloads `appimagetool`.
 
 Connect the keyboard **with the USB cable** (uploads don't work over the 2.4 GHz dongle or Bluetooth).
 
@@ -72,8 +80,24 @@ Command `0x64` writes 2 KiB of flash; `0x66` asks for a checksum after every 128
 | Still image | `0x041E0000` | 11-byte header + 320×480 RGB565 little-endian |
 | Animation | `0x04240000` | 20-byte entry per frame, then per frame: 16-byte `LT` header, 256-colour RGB565 palette, 320×480 indices |
 
-See `l99screen/protocol.py` and `l99screen/encode.py` for field-level detail.
-`tools/test_against_capture.py` checks the encoder against a capture of the official software byte-for-byte.
+See `src/protocol.rs` and `src/encode.rs` for field-level detail. `examples/capture.rs` has tools for
+USB captures of the official software; `verify` checks that this app would send exactly the same bytes:
+
+```bash
+cargo run --release --example capture -- verify captures/dev19.txt
+```
+
+| Where | What |
+|---|---|
+| `src/source.rs` | Opens the picture or animation |
+| `src/resample.rs`, `src/quantize.rs` | Scaling, and reducing an animation to 256 colours |
+| `src/encode.rs`, `src/protocol.rs` | The bytes the keyboard stores, and how they're sent |
+| `src/device.rs`, `src/linux_access.rs` | Finding and opening the port, and the Linux permission |
+| `src/gui/`, `src/cli.rs` | The window and the command line |
+| `xtask/` | Builds the release files |
+
+Run the tests with `cargo test --workspace`. They don't need a keyboard: on Linux, one test uploads to a
+simulated one.
 
 ## Caveats
 
@@ -98,14 +122,15 @@ L99 Screen is fully local and works offline. It has no network code at all.
 - No internet connections, update checks, crash reports, telemetry or usage stats.
 - No accounts or sign-in.
 - No settings files, logs or history. Closing the app leaves nothing behind.
-- No reading of any file other than the one you pick.
+- No reading of your files other than the one you pick. (It also reads your system's fonts, to draw
+  text the way your desktop does.)
 - It doesn't need or contact AULA's software.
 
-It's built on open-source libraries that work offline: Pillow (images), pyserial (USB serial) and
-Tk with tkinterdnd2 (window and drag-and-drop). The Windows exe and Linux AppImage bundle them with
-Python. Downloads happen only when GitHub Actions builds a release, never when the app runs.
+It's built on open-source Rust libraries that work offline: image, gif and png (pictures),
+serialport (USB serial), and egui with rfd (window and file picker). They're compiled into the
+program. Downloads happen only when the app is built, never when it runs.
 
-To check for yourself, read the source in `l99screen/`, or block the app in your firewall or turn
+To check for yourself, read the source in `src/`, or block the app in your firewall or turn
 off your network: it works the same.
 
 ## License
