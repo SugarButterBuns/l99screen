@@ -2,7 +2,7 @@
 
 All notable changes to L99 Screen. Each version below is a GitHub release with an AppImage.
 
-## [2.0.0] - Unreleased
+## [2.0.0] - 2026-12-30
 
 ### Changed
 - The whole app is now written in Rust instead of Python. It looks and works the same, but it's one
