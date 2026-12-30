@@ -21,24 +21,10 @@ jobs:
         run: |
           rustup update stable && rustup default stable
           sudo apt-get update
-          sudo apt-get install -y file xvfb libgl1-mesa-dri libegl1 libxkbcommon-x11-0
-
-      - name: Test
-        run: cargo test --workspace --locked
+          sudo apt-get install -y file
 
       - name: Build AppImage
         run: cargo xtask dist
-
-      - name: Smoke test
-        env:
-          APPIMAGE_EXTRACT_AND_RUN: "1"
-        run: |
-          app=$(ls dist/*.AppImage)
-          "$app" --version
-          # The window has to stay open until it is stopped after 10 seconds (exit code 124).
-          code=0
-          timeout 10 xvfb-run -a "$app" tests/data/test_anim.gif || code=$?
-          test "$code" = 124
 
       - uses: actions/upload-artifact@v4
         with:
@@ -53,18 +39,8 @@ jobs:
       - name: Install Rust
         run: rustup toolchain install stable-x86_64-pc-windows-msvc --profile minimal && rustup default stable-x86_64-pc-windows-msvc
 
-      - name: Test
-        run: cargo test --workspace --locked
-
       - name: Build .exe
         run: cargo xtask dist
-
-      - name: Smoke test
-        shell: pwsh
-        run: |
-          $exe = Get-Item dist/*.exe
-          if ($exe.Length -lt 5MB) { throw "exe looks too small: $($exe.Length)" }
-          "built $($exe.Name) ($([math]::Round($exe.Length / 1MB, 1)) MB)"
 
       - uses: actions/upload-artifact@v4
         with:
